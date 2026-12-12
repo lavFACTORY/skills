@@ -10,11 +10,11 @@ will simply fail. If a user says "I sent the call and nothing happened", check t
 
 The card is drawn from the staking contract, not from the ERC-20 balance of the account, and the two
 steps the desk offers are named after where the tokens end up. `Claim to Vault` is one call on the
-receipt, `claimFor(uint256)`: it moves what the staking contract owes into the receipt's own account,
-and the staking contract's view drops to zero the moment it lands. So a holder who claims and then reads
-the card sees nothing owed while the tokens are already sitting in their account. The claim is
-finished, the withdrawal is not, and the answer to "where are my rewards" is not a second claim: it is
-one call on the account, `execute(address,uint256,bytes,uint8)`, carrying a plain
+receipt, `claimFor(uint256)`: it moves what the staking contract owes into the receipt's own
+account, and the staking contract's view drops to zero the moment it lands. So a holder who claims
+and then reads the card sees nothing owed while the tokens are already sitting in their account. The
+claim is finished, the withdrawal is not, and the answer to "where are my rewards" is not a second
+claim: it is one call on the account, `execute(address,uint256,bytes,uint8)`, carrying a plain
 `transfer(address,uint256)` to their wallet, which the desk calls `Withdraw to Wallet` and
 `references/flows.md` calls the sweep. Claiming again for a stream that has already landed costs gas
 and changes nothing.
