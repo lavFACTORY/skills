@@ -3,6 +3,9 @@
 Read everything with a public RPC. Write nothing without the user's explicit confirmation, and remember that
 the caller pays the gas.
 
+The names in the headings are the names on the desk, so a user and an agent are talking about the same two
+buttons. Each one names the call underneath it.
+
 ## 1. Read a position
 
 ```
@@ -28,16 +31,25 @@ Two transactions, in this order, and the first one is a plain ERC-20 approval:
 leaves the receipt with the caller. It is not permissionless on behalf of someone else: the caller gets the
 receipt.
 
-## 3. Claim the stream, permissionless
+One thing about the cooldown that is easy to miss when reading a timeline: the deposit transaction is not a
+single token move. It carries internal calls, and the account itself is created inside it, by the canonical
+ERC-6551 registry `0x000000006551c19487814612e58FE06813775758`. Depending on how the position is
+initialised, the exit cooldown for the body can be opened in that same transaction as well, so the 48 hour
+timer starts at the mint rather than at a later call, and a holder who goes looking for the `requestUnstake`
+that started it will not find one. The public walkthrough in `references/verification.md` is that case.
+
+## 3. Claim to Vault, permissionless
 
 ```
 cast send $RECEIPT 'claimFor(uint256)' $ID --rpc-url $RPC <signing flags>
 ```
 
-Anyone may pay for this call; the tokens land in the receipt's account, never with the caller. If the user
-asks why the rewards are not in their wallet, this is the answer: they are in the account, one step short.
+Anyone may pay for this call; the tokens land in the receipt's own account, never with the caller. If the
+user asks why the rewards are not in their wallet, this is the answer: they are in the account, one step
+short of the wallet. The card reads zero from that moment, because it reads the staking contract and not the
+account, which is the pitfall `references/pitfalls.md` opens with.
 
-## 4. Collect to a wallet
+## 4. Withdraw to Wallet
 
 The tokens sit in the account, so the holder moves them with the account's own call:
 
@@ -45,7 +57,11 @@ The tokens sit in the account, so the holder moves them with the account's own c
 execute(to = BNKR, value = 0, data = transfer(holder, amount), operation = 0)
 ```
 
-built as the four word head plus the dynamic bytes, which is what the project's own page does.
+built as the four word head plus the dynamic bytes, which is what the project's own page does. Only the
+current holder can call it, because the account authorises by the receipt's owner. The call moves the whole
+balance of the account, so it is also the step that picks up a remainder left over from an earlier
+withdrawal: on receipt #3 the withdrawal of 2.905286720939526143 BNKR was the claimed stream plus 181022 wei
+of dust in a single transfer.
 
 ## 5. Start the exit cooldown
 
